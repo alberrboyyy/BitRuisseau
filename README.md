@@ -15,10 +15,11 @@ L'objectif principal est de concevoir et réaliser un lecteur audio en deux éta
 ### Objectifs Pédagogiques
 
 Ce projet vise à mettre en pratique les concepts du module 321. Les objectifs incluent :
-* Concevoir une application distribuée qui communique avec d'autres via un protocole P2P.
-* Appliquer les principes de la programmation fonctionnelle.
-* Réaliser un programme informatique de qualité.
-* Utiliser un système de versioning de code comme Git de manière professionnelle.
+* Travail en equipe 
+* Faire l'analyse a partir des user stories 
+* Tenir un journal de travail
+* Livraison
+* Utilisation de l'IA
 
 ## Analye fonctionnelle
 
