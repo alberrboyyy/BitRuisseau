@@ -1,4 +1,6 @@
-use ratatui::layout::{Block, Borders, Constraint, Direction, Layou, Paragraph};
+use crossterm::event::{Event, KeyCode};
+use ratatui::layout::{Constraint, Direction, Layout};
+use ratatui::widgets::{Block, Borders, Paragraph};
 use ratatui::{DefaultTerminal, Frame};
 
 fn main() -> color_eyre::Result<()> {
@@ -10,8 +12,16 @@ fn main() -> color_eyre::Result<()> {
 fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     loop {
         terminal.draw(render)?;
-        if crossterm::event::read()?.is_key_press() {
-            break Ok(());
+        let key = crossterm::event::read()?; // Read attend un event et le lit
+        match key {
+            // Compare si key est un KeyEvent
+            Event::Key(k) => {
+                // Compare si le code de k est le meme que q
+                if k.code == KeyCode::Char('q') {
+                    break Ok(());
+                }
+            }
+            _ => continue,
         }
     }
 }
@@ -23,8 +33,4 @@ fn render(frame: &mut Frame) {
         .split(frame.area());
 
     frame.render_widget("hello world", frame.area());
-    frame.render_widget(
-        Paragraph::new("Top").block(Block::new().borders(Borders::ALL)),
-        layout[0],
-    );
 }
