@@ -1,7 +1,15 @@
+use color_eyre::owo_colors::CssColors::Aquamarine;
 use crossterm::event::{Event, KeyCode};
 use ratatui::layout::{Constraint, Direction, Layout};
 use ratatui::widgets::{Block, Borders, Paragraph};
+use ratatui::widgets::{List, ListState};
 use ratatui::{DefaultTerminal, Frame};
+
+const ITEMS: [&str; 2] = ["Ajouter un dossier", "Quitter"];
+
+struct App {
+    state: ListState,
+}
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;
@@ -10,8 +18,9 @@ fn main() -> color_eyre::Result<()> {
 }
 
 fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
+    let mut state = ListState::default().with_selected(Some(1));
     loop {
-        terminal.draw(render)?;
+        terminal.draw(|frame| render(frame, &mut state))?;
         let key = crossterm::event::read()?; // Read attend un event et le lit
         match key {
             // Compare si key est un KeyEvent
@@ -26,11 +35,13 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     }
 }
 
-fn render(frame: &mut Frame) {
+fn render(frame: &mut Frame, state: &mut ListState) {
+    let list = List::new(ITEMS);
     let layout = Layout::default()
         .direction(Direction::Vertical)
         .constraints(vec![Constraint::Percentage(50), Constraint::Percentage(50)])
         .split(frame.area());
 
     frame.render_widget("hello world", frame.area());
+    frame.render_stateful_widget(list, frame.area(), state);
 }
