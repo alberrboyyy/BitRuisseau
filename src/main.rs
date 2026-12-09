@@ -52,22 +52,14 @@ fn render(frame: &mut Frame, state: &mut ListState) {
         .area()
         .centered(Constraint::Ratio(1, 2), Constraint::Ratio(1, 3));
 
+    let block = ratatui::widgets::Block::bordered().title("Bienvenue");
+    let inner = block.inner(area);
+
     let layout = Layout::default()
         .direction(Direction::Vertical)
         .constraints(vec![Constraint::Percentage(50), Constraint::Percentage(50)])
-        .split(frame.area());
+        .split(inner);
 
-    let block = ratatui::widgets::Block::bordered().title("Bienvenue");
-
-    frame.render_stateful_widget(list, frame.area(), state);
+    frame.render_stateful_widget(list, layout[1], state);
     frame.render_widget(block, area);
-
-    let outer_block = Block::bordered().title("Outer");
-    let inner_block = Block::bordered().title("Inner");
-
-    let outer_area = frame.area();
-    let inner_area = outer_block.inner(outer_area);
-
-    frame.render_widget(outer_block, outer_area);
-    frame.render_widget(inner_block, inner_area);
 }
