@@ -28,3 +28,34 @@ Ce projet vise à mettre en pratique les concepts du module 321. Les objectifs i
 - **[US3](https://github.com/alberrboyyy/BitRuisseau/issues/3)**
 - **[US4](https://github.com/alberrboyyy/BitRuisseau/issues/4)**
 - **[US5](https://github.com/alberrboyyy/BitRuisseau/issues/5)**
+
+## Lancer le projet
+
+### Prérequis
+
+Rust doit être installé avec [rustup](https://rustup.rs/), en version stable :
+
+```bash
+rustup default stable
+```
+
+### Compiler et lancer
+
+```bash
+git clone https://github.com/alberrboyyy/BitRuisseau.git
+cd BitRuisseau
+cargo run
+```
+
+L'application s'ouvre dans le terminal. Elle se pilote au clavier :
+
+| Touche | Action |
+|---|---|
+| ↑ ↓ | Naviguer |
+| Entrée | Valider le choix |
+| q | Quitter |
+
+### Configuration
+
+Au premier lancement, aucun dossier n'est configuré et l'écran de bienvenue s'affiche.
+Les dossiers de musique sont enregistrés dans `~/.config/bitruisseau/config.toml` sous Linux. Pour revenir au premier démarrage, il suffit de supprimer ce fichier.
