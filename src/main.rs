@@ -1,7 +1,8 @@
 use crossterm::event::{Event, KeyCode};
-use ratatui::layout::{Constraint, Direction, Layout};
-use ratatui::style::{Color, Modifier, Style};
-use ratatui::widgets::*;
+use ratatui::layout::{Constraint, Flex, Layout};
+use ratatui::style::{Color, Style};
+use ratatui::text::Line;
+use ratatui::widgets::{Block, BorderType, List, ListState, Paragraph};
 use ratatui::{DefaultTerminal, Frame};
 
 const ITEMS: [&str; 2] = ["Ajouter un dossier", "Quitter"];
@@ -35,6 +36,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                     KeyCode::Down => {
                         state.select_next();
                     }
+                    //KeyCode::Enter => ListState::selected,
                     _ => continue, // Sinon continue
                 }
             }
@@ -44,22 +46,37 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
 }
 
 fn render(frame: &mut Frame, state: &mut ListState) {
-    let list = List::new(ITEMS)
-        .highlight_style(Style::new())
-        .highlight_symbol("► ");
-
+    // Zone de la boîte : moitié de la largeur, tiers de la hauteur, au centre de l'écran
     let area = frame
         .area()
         .centered(Constraint::Ratio(1, 2), Constraint::Ratio(1, 3));
 
-    let block = ratatui::widgets::Block::bordered().title("Bienvenue");
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(" BitRuisseau ");
+
+    // Zone intérieure de la boîte, sans les bordures
     let inner = block.inner(area);
 
-    let layout = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints(vec![Constraint::Percentage(50), Constraint::Percentage(50)])
-        .split(inner);
+    // Deux zones de 2 lignes, séparées par 1 ligne vide, groupées au milieu de la boîte
+    let [message_area, list_area] =
+        Layout::vertical([Constraint::Length(2), Constraint::Length(2)])
+            .flex(Flex::Center)
+            .spacing(1)
+            .areas(inner);
 
-    frame.render_stateful_widget(list, layout[1], state);
+    // Une List ne sait pas se centrer : on rétrécit sa zone à la largeur
+    // du plus long choix, "► Ajouter un dossier" = 20 caractères, puis on la centre
+    let list_area = list_area.centered_horizontally(Constraint::Length(20));
+
+    let message =
+        Paragraph::new(vec![Line::from("Aucun dossier de musique configuré.")]).centered();
+
+    let list = List::new(ITEMS)
+        .highlight_style(Style::new().bg(Color::DarkGray))
+        .highlight_symbol("► ");
+
     frame.render_widget(block, area);
+    frame.render_widget(message, message_area);
+    frame.render_stateful_widget(list, list_area, state);
 }
