@@ -1,5 +1,7 @@
 mod config;
 
+use config::Config;
+
 use crossterm::event::{Event, KeyCode};
 use ratatui::layout::{Constraint, Flex, Layout};
 use ratatui::style::{Color, Style};
@@ -9,42 +11,60 @@ use ratatui::{DefaultTerminal, Frame};
 
 const ITEMS: [&str; 2] = ["Ajouter un dossier", "Quitter"];
 
+/// Écran actuellement affiché
+enum Screen {
+    Welcome,
+    Library,
+}
+
+/// État de l'application, conservé d'un tour de boucle à l'autre
 struct App {
-    state: ListState,
+    screen: Screen,
+    welcome_state: ListState,
 }
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;
-    ratatui::run(app)?;
+    ratatui::run(run_app)?;
     Ok(())
 }
 
-fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
-    let mut state = ListState::default().with_selected(Some(1));
+fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
+    let config = Config::load();
+
+    // Sans dossier configuré, c'est un premier démarrage : écran de bienvenue
+    let mut app = App {
+        screen: if config.folders.is_empty() {
+            Screen::Welcome
+        } else {
+            Screen::Library
+        },
+        welcome_state: ListState::default().with_selected(Some(1)),
+    };
+
     loop {
-        terminal.draw(|frame| render(frame, &mut state))?;
+        terminal.draw(|frame| render(frame, &mut app))?;
         let key = crossterm::event::read()?; // Read attend un event et le lit
         match key {
             // Compare si key est un KeyEvent
             Event::Key(k) => {
-                // Compare si le code de k correspond a une de ces entrées
-                match k.code {
-                    KeyCode::Char('q') => {
-                        break Ok(());
-                    }
-                    KeyCode::Up => {
-                        state.select_previous();
-                    }
-                    KeyCode::Down => {
-                        state.select_next();
-                    }
-                    // Entrée exécute le choix sélectionné, son index dans ITEMS
-                    KeyCode::Enter => match state.selected() {
-                        // TODO : Ajouter un dossier
-                        Some(1) => break Ok(()),
+                if k.code == KeyCode::Char('q') {
+                    break Ok(());
+                }
+                // Les autres touches dépendent de l'écran affiché
+                match app.screen {
+                    Screen::Welcome => match k.code {
+                        KeyCode::Up => app.welcome_state.select_previous(),
+                        KeyCode::Down => app.welcome_state.select_next(),
+                        // Entrée exécute le choix sélectionné, son index dans ITEMS
+                        KeyCode::Enter => match app.welcome_state.selected() {
+                            // TODO : Ajouter un dossier
+                            Some(1) => break Ok(()),
+                            _ => {}
+                        },
                         _ => {}
                     },
-                    _ => continue,
+                    Screen::Library => {}
                 }
             }
             _ => continue,
@@ -52,7 +72,15 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     }
 }
 
-fn render(frame: &mut Frame, state: &mut ListState) {
+/// Dessine l'écran correspondant à app.screen
+fn render(frame: &mut Frame, app: &mut App) {
+    match app.screen {
+        Screen::Welcome => render_welcome(frame, &mut app.welcome_state),
+        Screen::Library => render_library(frame),
+    }
+}
+
+fn render_welcome(frame: &mut Frame, state: &mut ListState) {
     // Zone de la boîte : moitié de la largeur, tiers de la hauteur, au centre de l'écran
     let area = frame
         .area()
@@ -89,4 +117,18 @@ fn render(frame: &mut Frame, state: &mut ListState) {
     frame.render_widget(block, area);
     frame.render_widget(message, message_area);
     frame.render_stateful_widget(list, list_area, state);
+}
+
+fn render_library(frame: &mut Frame) {
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(" Médiathèque ");
+    let inner = block.inner(frame.area());
+
+    let message = Paragraph::new("Aucun morceau pour l'instant.")
+        .style(Style::new().fg(Color::DarkGray))
+        .centered();
+
+    frame.render_widget(block, frame.area());
+    frame.render_widget(message, inner);
 }
