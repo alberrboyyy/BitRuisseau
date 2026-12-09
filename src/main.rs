@@ -36,8 +36,12 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                     KeyCode::Down => {
                         state.select_next();
                     }
-                    //KeyCode::Enter => ListState::selected,
-                    _ => continue, // Sinon continue
+                    // Entrée exécute le choix sélectionné, son index dans ITEMS
+                    KeyCode::Enter => match state.selected() {
+                        // TODO : Ajouter un dossier
+                        Some(1) => break Ok(()),
+                        _ => {}
+                    },
                 }
             }
             _ => continue,
@@ -69,8 +73,11 @@ fn render(frame: &mut Frame, state: &mut ListState) {
     // du plus long choix, "► Ajouter un dossier" = 20 caractères, puis on la centre
     let list_area = list_area.centered_horizontally(Constraint::Length(20));
 
-    let message =
-        Paragraph::new(vec![Line::from("Aucun dossier de musique configuré.")]).centered();
+    let message = Paragraph::new(vec![
+        Line::from("Bienvenue"),
+        Line::from("Aucun dossier de musique configuré.").style(Style::new().fg(Color::DarkGray)),
+    ])
+    .centered();
 
     let list = List::new(ITEMS)
         .highlight_style(Style::new().bg(Color::DarkGray))
