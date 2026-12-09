@@ -1,3 +1,5 @@
+mod config;
+
 use crossterm::event::{Event, KeyCode};
 use ratatui::layout::{Constraint, Flex, Layout};
 use ratatui::style::{Color, Style};
@@ -42,6 +44,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                         Some(1) => break Ok(()),
                         _ => {}
                     },
+                    _ => continue,
                 }
             }
             _ => continue,

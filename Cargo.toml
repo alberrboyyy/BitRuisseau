@@ -6,5 +6,8 @@ edition = "2024"
 [dependencies]
 color-eyre = "0.6.5"
 crossterm = "0.29.0"
+dirs = "7.0.0"
 ratatui = "0.30.2"
+serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
+toml = "1.2.3"
