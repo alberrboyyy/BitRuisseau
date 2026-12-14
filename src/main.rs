@@ -22,6 +22,7 @@ enum Screen {
 struct App {
     screen: Screen,
     welcome_state: ListState,
+    path_input: String,
 }
 
 fn main() -> color_eyre::Result<()> {
@@ -41,6 +42,7 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
             Screen::Library
         },
         welcome_state: ListState::default().with_selected(Some(1)),
+        path_input: String::new(),
     };
 
     loop {
@@ -49,12 +51,10 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         match key {
             // Compare si key est un KeyEvent
             Event::Key(k) => {
-                if k.code == KeyCode::Char('q') {
-                    break Ok(());
-                }
-                // Les autres touches dépendent de l'écran affiché
+                // Les touches dépendent de l'écran affiché
                 match app.screen {
                     Screen::Welcome => match k.code {
+                        KeyCode::Char('q') => break Ok(()),
                         KeyCode::Up => app.welcome_state.select_previous(),
                         KeyCode::Down => app.welcome_state.select_next(),
                         // Entrée exécute le choix sélectionné, son index dans ITEMS
@@ -65,9 +65,21 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                         },
                         _ => {}
                     },
-                    Screen::Library => {}
+                    Screen::Library => match k.code {
+                        KeyCode::Char('q') => break Ok(()),
+                        _ => {}
+                    },
                     Screen::AddFolder => match k.code {
-                        KeyCode::Esc => app.screen = Screen::Welcome,
+                        // Système de stack pour assigner la variable
+                        KeyCode::Char(c) => app.path_input.push(c),
+                        KeyCode::Backspace => {
+                            app.path_input.pop();
+                        }
+                        // Échap vide le champ et revient à l'écran de bienvenue
+                        KeyCode::Esc => {
+                            app.path_input.clear();
+                            app.screen = Screen::Welcome;
+                        }
                         _ => {}
                     },
                 }
@@ -82,7 +94,7 @@ fn render(frame: &mut Frame, app: &mut App) {
     match app.screen {
         Screen::Welcome => render_welcome(frame, &mut app.welcome_state),
         Screen::Library => render_library(frame),
-        Screen::AddFolder => render_add_folder(frame),
+        Screen::AddFolder => render_add_folder(frame, &app.path_input),
     }
 }
 
@@ -139,7 +151,7 @@ fn render_library(frame: &mut Frame) {
     frame.render_widget(message, inner);
 }
 
-fn render_add_folder(frame: &mut Frame) {
+fn render_add_folder(frame: &mut Frame, path: &str) {
     // Boite au centre comme dans welcome_screen
     let area = frame
         .area()
@@ -150,8 +162,15 @@ fn render_add_folder(frame: &mut Frame) {
         .title(" Ajouter un dossier ");
     let inner = block.inner(area);
 
-    let [_content_area, keys_area] =
+    let [content_area, keys_area] =
         Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(inner);
+
+    // Une ligne de titre, trois lignes pour la case avec ses bordures
+    let [path_label_area, input_area] =
+        Layout::vertical([Constraint::Length(1), Constraint::Length(3)]).areas(content_area);
+
+    let path_label = Paragraph::new(" Chemin").style(Style::new().add_modifier(Modifier::BOLD));
+    let input = Paragraph::new(format!("{path}█")).block(Block::bordered());
 
     let key = Style::new().add_modifier(Modifier::BOLD);
     let label = Style::new().fg(Color::DarkGray);
@@ -163,5 +182,7 @@ fn render_add_folder(frame: &mut Frame) {
     ]);
 
     frame.render_widget(block, area);
+    frame.render_widget(path_label, path_label_area);
+    frame.render_widget(input, input_area);
     frame.render_widget(keys, keys_area);
 }
