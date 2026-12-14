@@ -1,4 +1,5 @@
 mod config;
+mod library;
 
 use config::Config;
 use std::path::PathBuf;
@@ -26,6 +27,7 @@ struct App {
     path_input: String,
     /// Vrai si le dernier chemin validé n'existe pas
     path_error: bool,
+    tracks: Vec<PathBuf>,
 }
 
 fn main() -> color_eyre::Result<()> {
@@ -47,6 +49,7 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         welcome_state: ListState::default().with_selected(Some(1)),
         path_input: String::new(),
         path_error: false,
+        tracks: library::scan(&config.folders),
     };
 
     loop {
@@ -91,6 +94,8 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                                 if !config.folders.contains(&path) {
                                     config.folders.push(path);
                                     config.save()?;
+                                    // On actualise la liste des morceaux
+                                    app.tracks = library::scan(&config.folders);
                                 }
                                 app.path_input.clear();
                                 app.screen = Screen::Library;
@@ -117,7 +122,7 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
 fn render(frame: &mut Frame, app: &mut App) {
     match app.screen {
         Screen::Welcome => render_welcome(frame, &mut app.welcome_state),
-        Screen::Library => render_library(frame),
+        Screen::Library => render_library(frame, &app.tracks),
         Screen::AddFolder => render_add_folder(frame, &app.path_input, app.path_error),
     }
 }
@@ -161,18 +166,33 @@ fn render_welcome(frame: &mut Frame, state: &mut ListState) {
     frame.render_stateful_widget(list, list_area, state);
 }
 
-fn render_library(frame: &mut Frame) {
+fn render_library(frame: &mut Frame, tracks: &[PathBuf]) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .title(" Médiathèque ");
+        .title(" Médiathèque ")
+        .title_top(Line::from(format!(" {} morceaux ", tracks.len())).right_aligned());
     let inner = block.inner(frame.area());
 
-    let message = Paragraph::new("Aucun morceau pour l'instant.")
-        .style(Style::new().fg(Color::DarkGray))
-        .centered();
-
     frame.render_widget(block, frame.area());
-    frame.render_widget(message, inner);
+
+    if tracks.is_empty() {
+        let message = Paragraph::new("Aucun morceau trouvé.")
+            .style(Style::new().fg(Color::DarkGray))
+            .centered();
+        frame.render_widget(message, inner);
+        return;
+    }
+
+    let names: Vec<String> = tracks
+        .iter()
+        .map(|path| {
+            path.file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string()
+        })
+        .collect();
+    frame.render_widget(List::new(names), inner);
 }
 
 fn render_add_folder(frame: &mut Frame, path: &str, error: bool) {
