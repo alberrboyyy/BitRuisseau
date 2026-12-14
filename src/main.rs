@@ -4,8 +4,8 @@ use config::Config;
 
 use crossterm::event::{Event, KeyCode};
 use ratatui::layout::{Constraint, Flex, Layout};
-use ratatui::style::{Color, Style};
-use ratatui::text::Line;
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, List, ListState, Paragraph};
 use ratatui::{DefaultTerminal, Frame};
 
@@ -15,6 +15,7 @@ const ITEMS: [&str; 2] = ["Ajouter un dossier", "Quitter"];
 enum Screen {
     Welcome,
     Library,
+    AddFolder,
 }
 
 /// État de l'application, conservé d'un tour de boucle à l'autre
@@ -58,13 +59,17 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                         KeyCode::Down => app.welcome_state.select_next(),
                         // Entrée exécute le choix sélectionné, son index dans ITEMS
                         KeyCode::Enter => match app.welcome_state.selected() {
-                            // TODO : Ajouter un dossier
+                            Some(0) => app.screen = Screen::AddFolder,
                             Some(1) => break Ok(()),
                             _ => {}
                         },
                         _ => {}
                     },
                     Screen::Library => {}
+                    Screen::AddFolder => match k.code {
+                        KeyCode::Esc => app.screen = Screen::Welcome,
+                        _ => {}
+                    },
                 }
             }
             _ => continue,
@@ -77,6 +82,7 @@ fn render(frame: &mut Frame, app: &mut App) {
     match app.screen {
         Screen::Welcome => render_welcome(frame, &mut app.welcome_state),
         Screen::Library => render_library(frame),
+        Screen::AddFolder => render_add_folder(frame),
     }
 }
 
@@ -131,4 +137,31 @@ fn render_library(frame: &mut Frame) {
 
     frame.render_widget(block, frame.area());
     frame.render_widget(message, inner);
+}
+
+fn render_add_folder(frame: &mut Frame) {
+    // Boite au centre comme dans welcome_screen
+    let area = frame
+        .area()
+        .centered(Constraint::Ratio(1, 2), Constraint::Ratio(1, 2));
+
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(" Ajouter un dossier ");
+    let inner = block.inner(area);
+
+    let [_content_area, keys_area] =
+        Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(inner);
+
+    let key = Style::new().add_modifier(Modifier::BOLD);
+    let label = Style::new().fg(Color::DarkGray);
+    let keys = Line::from(vec![
+        Span::styled(" Entrée", key),
+        Span::styled(" Valider   ", label),
+        Span::styled("Échap", key),
+        Span::styled(" Annuler", label),
+    ]);
+
+    frame.render_widget(block, area);
+    frame.render_widget(keys, keys_area);
 }
