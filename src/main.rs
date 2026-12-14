@@ -1,6 +1,7 @@
 mod config;
 
 use config::Config;
+use std::path::PathBuf;
 
 use crossterm::event::{Event, KeyCode};
 use ratatui::layout::{Constraint, Flex, Layout};
@@ -23,6 +24,8 @@ struct App {
     screen: Screen,
     welcome_state: ListState,
     path_input: String,
+    /// Vrai si le dernier chemin validé n'existe pas
+    path_error: bool,
 }
 
 fn main() -> color_eyre::Result<()> {
@@ -32,7 +35,7 @@ fn main() -> color_eyre::Result<()> {
 }
 
 fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
-    let config = Config::load();
+    let mut config = Config::load();
 
     // Sans dossier configuré, c'est un premier démarrage : écran de bienvenue
     let mut app = App {
@@ -43,6 +46,7 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         },
         welcome_state: ListState::default().with_selected(Some(1)),
         path_input: String::new(),
+        path_error: false,
     };
 
     loop {
@@ -71,13 +75,33 @@ fn run_app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                     },
                     Screen::AddFolder => match k.code {
                         // Système de stack pour assigner la variable
-                        KeyCode::Char(c) => app.path_input.push(c),
+                        KeyCode::Char(c) => {
+                            app.path_input.push(c);
+                            app.path_error = false;
+                        }
                         KeyCode::Backspace => {
                             app.path_input.pop();
+                            app.path_error = false;
+                        }
+                        // Entrée valide le chemin saisi
+                        KeyCode::Enter => {
+                            let path = PathBuf::from(app.path_input.trim());
+                            if path.is_dir() {
+                                // Pas de doublon si le dossier est déjà configuré
+                                if !config.folders.contains(&path) {
+                                    config.folders.push(path);
+                                    config.save()?;
+                                }
+                                app.path_input.clear();
+                                app.screen = Screen::Library;
+                            } else {
+                                app.path_error = true;
+                            }
                         }
                         // Échap vide le champ et revient à l'écran de bienvenue
                         KeyCode::Esc => {
                             app.path_input.clear();
+                            app.path_error = false;
                             app.screen = Screen::Welcome;
                         }
                         _ => {}
@@ -94,7 +118,7 @@ fn render(frame: &mut Frame, app: &mut App) {
     match app.screen {
         Screen::Welcome => render_welcome(frame, &mut app.welcome_state),
         Screen::Library => render_library(frame),
-        Screen::AddFolder => render_add_folder(frame, &app.path_input),
+        Screen::AddFolder => render_add_folder(frame, &app.path_input, app.path_error),
     }
 }
 
@@ -151,7 +175,7 @@ fn render_library(frame: &mut Frame) {
     frame.render_widget(message, inner);
 }
 
-fn render_add_folder(frame: &mut Frame, path: &str) {
+fn render_add_folder(frame: &mut Frame, path: &str, error: bool) {
     // Boite au centre comme dans welcome_screen
     let area = frame
         .area()
@@ -166,8 +190,13 @@ fn render_add_folder(frame: &mut Frame, path: &str) {
         Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(inner);
 
     // Une ligne de titre, trois lignes pour la case avec ses bordures
-    let [path_label_area, input_area] =
-        Layout::vertical([Constraint::Length(1), Constraint::Length(3)]).areas(content_area);
+    // Une ligne de plus en dessous pour le message d'erreur
+    let [path_label_area, input_area, error_area] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(3),
+        Constraint::Length(1),
+    ])
+    .areas(content_area);
 
     let path_label = Paragraph::new(" Chemin").style(Style::new().add_modifier(Modifier::BOLD));
     let input = Paragraph::new(format!("{path}█")).block(Block::bordered());
@@ -184,5 +213,9 @@ fn render_add_folder(frame: &mut Frame, path: &str) {
     frame.render_widget(block, area);
     frame.render_widget(path_label, path_label_area);
     frame.render_widget(input, input_area);
+    if error {
+        let message = Paragraph::new(" Dossier introuvable").style(Style::new().fg(Color::Red));
+        frame.render_widget(message, error_area);
+    }
     frame.render_widget(keys, keys_area);
 }
